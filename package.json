@@ -1,0 +1,37 @@
+{
+  "name": "@bisquit/agent-kit",
+  "version": "0.1.0",
+  "description": "Portable MCP and Agent Skills package for operating Bisquit game servers.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bisquit-Host/agent-kit.git"
+  },
+  "homepage": "https://github.com/Bisquit-Host/agent-kit#readme",
+  "bin": {
+    "bisquit-agent-kit": "./scripts/cli.mjs"
+  },
+  "files": [
+    "plugins/agent-kit",
+    "scripts/cli.mjs",
+    "scripts/doctor.mjs",
+    "scripts/lib"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test",
+    "doctor": "node scripts/doctor.mjs",
+    "agent-kit": "node scripts/cli.mjs",
+    "version:set": "node scripts/set-version.mjs"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  }
+}

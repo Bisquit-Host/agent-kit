@@ -1,0 +1,36 @@
+{
+  "name": "agent-kit",
+  "version": "0.1.0",
+  "description": "Operate Bisquit game servers through MCP with reusable server workflows.",
+  "author": {
+    "name": "Bisquit"
+  },
+  "homepage": "https://github.com/Bisquit-Host/agent-kit#readme",
+  "repository": "https://github.com/Bisquit-Host/agent-kit",
+  "license": "Proprietary",
+  "keywords": [
+    "game-server",
+    "minecraft",
+    "hosting",
+    "mcp",
+    "automation"
+  ],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "API key",
+      "description": "A panel API key with access to the servers you want Claude to operate.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "bisquit": {
+      "type": "http",
+      "url": "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.api_key}"
+      }
+    }
+  }
+}

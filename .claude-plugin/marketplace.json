@@ -1,0 +1,16 @@
+{
+  "name": "bisquit",
+  "owner": {
+    "name": "Bisquit"
+  },
+  "metadata": {
+    "description": "Bisquit tools and workflows for AI coding agents."
+  },
+  "plugins": [
+    {
+      "name": "agent-kit",
+      "source": "./plugins/agent-kit",
+      "description": "Operate Bisquit game servers through MCP with reusable server workflows."
+    }
+  ]
+}

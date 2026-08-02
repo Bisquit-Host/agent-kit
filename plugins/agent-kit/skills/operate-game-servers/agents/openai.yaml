@@ -1,0 +1,4 @@
+interface:
+  display_name: "Operate Game Servers"
+  short_description: "Safely inspect and operate game servers"
+  default_prompt: "Inspect my game server and complete the requested operation safely."

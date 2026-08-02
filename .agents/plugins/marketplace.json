@@ -1,0 +1,20 @@
+{
+  "name": "bisquit",
+  "interface": {
+    "displayName": "Bisquit"
+  },
+  "plugins": [
+    {
+      "name": "agent-kit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "agent-kit",
+  "displayName": "Bisquit Agent Kit",
+  "version": "0.1.0",
+  "description": "Operate Bisquit game servers through MCP with reusable server workflows.",
+  "author": {
+    "name": "Bisquit"
+  },
+  "homepage": "https://github.com/Bisquit-Host/agent-kit#readme",
+  "repository": "https://github.com/Bisquit-Host/agent-kit",
+  "license": "Proprietary",
+  "keywords": [
+    "game-server",
+    "minecraft",
+    "hosting",
+    "mcp",
+    "automation"
+  ],
+  "category": "developer-tools",
+  "skills": "./skills/",
+  "mcpServers": "./adapters/cursor/mcp.json"
+}

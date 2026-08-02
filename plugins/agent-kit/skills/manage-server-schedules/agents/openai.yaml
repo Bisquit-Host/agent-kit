@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manage Server Schedules"
+  short_description: "Create and maintain server automations"
+  default_prompt: "Create or update a game server schedule for this workflow."
