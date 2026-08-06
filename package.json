@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Portable MCP and Agent Skills package for operating Bisquit game servers.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Bisquit-Host/agent-kit.git"

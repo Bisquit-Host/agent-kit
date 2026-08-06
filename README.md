@@ -206,4 +206,6 @@ npm run check
 
 Commit that change, tag it as `v0.2.0`, push the tag, and publish `@bisquit-host/agent-kit` to npm. Native marketplaces update from the Git repository; OpenCode and generic clients receive the same release through npm.
 
-The package is currently `UNLICENSED`. Choose a release license before public distribution if source reuse should be permitted.
+## License
+
+MIT. See [LICENSE](LICENSE).
