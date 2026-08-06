@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Operate Bisquit game servers through MCP with reusable server workflows.",
   "author": {
-    "name": "Bisquit"
+    "name": "BisquitHost"
   },
   "homepage": "https://github.com/Bisquit-Host/agent-kit#readme",
   "repository": "https://github.com/Bisquit-Host/agent-kit",
@@ -35,8 +35,11 @@
   "mcpServers": {
     "bisquit": {
       "type": "http",
-      "url": "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
-      "bearer_token_env_var": "BISQUIT_API_KEY"
+      "url": "https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
+      "auth": "oauth",
+      "scopes": [
+        "mcp"
+      ]
     }
   }
 }

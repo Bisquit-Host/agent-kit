@@ -2,10 +2,7 @@
   "mcpServers": {
     "bisquit": {
       "type": "http",
-      "url": "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
-      "headers": {
-        "Authorization": "Bearer ${env:BISQUIT_API_KEY}"
-      }
+      "url": "https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp"
     }
   }
 }

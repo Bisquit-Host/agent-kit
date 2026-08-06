@@ -3,10 +3,10 @@
   "mcp": {
     "bisquit": {
       "type": "remote",
-      "url": "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
-      "oauth": false,
-      "headers": {
-        "Authorization": "Bearer {env:BISQUIT_API_KEY}"
+      "url": "https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
+      "enabled": true,
+      "oauth": {
+        "scope": "mcp"
       }
     }
   }

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bundle = "plugins/agent-kit";
-const endpoint = "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp";
+const endpoint = "https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp";
 const errors = [];
 
 function readJson(path) {
@@ -42,16 +42,36 @@ const openCode = readJson(`${bundle}/adapters/opencode/opencode.json`);
 
 requireValue(codexManifest?.mcpServers?.bisquit?.url === endpoint, "Codex MCP endpoint is out of sync");
 requireValue(
-  codexManifest?.mcpServers?.bisquit?.bearer_token_env_var === "BISQUIT_API_KEY",
-  "Codex MCP auth must use BISQUIT_API_KEY",
+  codexManifest?.mcpServers?.bisquit?.auth === "oauth",
+  "Codex MCP auth must use OAuth",
+);
+requireValue(
+  codexManifest?.mcpServers?.bisquit?.oauth_resource === undefined,
+  "Codex MCP OAuth must rely on protected-resource discovery",
+);
+requireValue(
+  codexManifest?.mcpServers?.bisquit?.scopes?.includes("mcp"),
+  "Codex MCP OAuth must request the mcp scope",
 );
 requireValue(claudeManifest?.mcpServers?.bisquit?.url === endpoint, "Claude MCP endpoint is out of sync");
 requireValue(
-  Object.keys(claudeManifest?.userConfig || {}).every((key) => key === "api_key"),
-  "Claude plugin must not expose endpoint configuration",
+  claudeManifest?.userConfig === undefined && claudeManifest?.mcpServers?.bisquit?.headers === undefined,
+  "Claude plugin must use MCP OAuth without user-supplied credentials",
 );
 requireValue(cursorMcp?.mcpServers?.bisquit?.url === endpoint, "Cursor MCP endpoint is out of sync");
 requireValue(openCode?.mcp?.bisquit?.url === endpoint, "OpenCode MCP endpoint is out of sync");
+requireValue(openCode?.mcp?.bisquit?.enabled === true, "OpenCode MCP server must be enabled");
+requireValue(openCode?.mcp?.bisquit?.oauth?.scope === "mcp", "OpenCode MCP auth must request the mcp scope");
+
+for (const [name, server] of [
+  ["Codex", codexManifest?.mcpServers?.bisquit],
+  ["Claude", claudeManifest?.mcpServers?.bisquit],
+  ["Cursor", cursorMcp?.mcpServers?.bisquit],
+  ["OpenCode", openCode?.mcp?.bisquit],
+]) {
+  requireValue(server?.headers === undefined, `${name} MCP config must not contain static auth headers`);
+  requireValue(server?.bearer_token_env_var === undefined, `${name} MCP config must not use an API-key environment variable`);
+}
 
 const codexMarketplace = readJson(".agents/plugins/marketplace.json");
 const claudeMarketplace = readJson(".claude-plugin/marketplace.json");
@@ -102,7 +122,12 @@ for (const entry of readdirSync(skillsDirectory, { withFileTypes: true })) {
   );
 }
 
-const forbiddenTokens = ["BISQUIT_" + "MCP_URL", "--" + "url", "panel" + "_url"];
+const forbiddenTokens = [
+  "BISQUIT_" + "MCP_URL",
+  "BISQUIT_" + "API_KEY",
+  "--" + "url",
+  "panel" + "_url",
+];
 const placeholder = "[" + "TODO";
 function walk(directory) {
   for (const entry of readdirSync(directory)) {

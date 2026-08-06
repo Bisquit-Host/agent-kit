@@ -15,22 +15,10 @@
     "mcp",
     "automation"
   ],
-  "userConfig": {
-    "api_key": {
-      "type": "string",
-      "title": "API key",
-      "description": "A panel API key with access to the servers you want Claude to operate.",
-      "required": true,
-      "sensitive": true
-    }
-  },
   "mcpServers": {
     "bisquit": {
       "type": "http",
-      "url": "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp",
-      "headers": {
-        "Authorization": "Bearer ${user_config.api_key}"
-      }
+      "url": "https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp"
     }
   }
 }

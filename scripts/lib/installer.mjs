@@ -14,11 +14,11 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyEdits, modify, parse } from "jsonc-parser";
 
-export const endpoint = "https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp";
+export const endpoint = "https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const bundleRoot = join(repositoryRoot, "plugins", "agent-kit");
-const packageVersion = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8")).version;
+export const packageVersion = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8")).version;
 
 function hashDirectory(directory) {
   const hash = createHash("sha256");
@@ -65,6 +65,7 @@ function resolvePaths(home, environment) {
     skills: join(home, ".agents", "skills"),
     state: join(dataBase, "bisquit-agent-kit", "state.json"),
     openCodeDirectory: join(configBase, "opencode"),
+    cursorDirectory: join(home, ".cursor"),
   };
 }
 
@@ -94,9 +95,9 @@ function configureOpenCode(directory) {
   const server = {
     type: "remote",
     url: endpoint,
-    oauth: false,
-    headers: {
-      Authorization: "Bearer {env:BISQUIT_API_KEY}",
+    enabled: true,
+    oauth: {
+      scope: "mcp",
     },
   };
   const pathSegments = config.mcp?.servers && typeof config.mcp.servers === "object"
@@ -105,6 +106,34 @@ function configureOpenCode(directory) {
   const edits = modify(source, pathSegments, server, {
     formattingOptions: { insertSpaces: true, tabSize: 2, eol: "\n" },
   });
+  const updated = applyEdits(source, edits);
+
+  if (updated !== source) writeAtomic(path, updated);
+  return path;
+}
+
+function configureCursor(directory) {
+  const path = join(directory, "mcp.json");
+  const source = existsSync(path) ? readFileSync(path, "utf8") : "{}\n";
+  const errors = [];
+  const config = parse(source, errors, { allowTrailingComma: true, disallowComments: false });
+
+  if (errors.length > 0 || !config || Array.isArray(config) || typeof config !== "object") {
+    throw new Error(`Cannot safely update invalid Cursor MCP configuration at ${path}`);
+  }
+  if (
+    config.mcpServers !== undefined &&
+    (config.mcpServers === null || Array.isArray(config.mcpServers) || typeof config.mcpServers !== "object")
+  ) {
+    throw new Error(`Cursor field mcpServers must be an object in ${path}`);
+  }
+
+  const edits = modify(
+    source,
+    ["mcpServers", "bisquit"],
+    { type: "http", url: endpoint },
+    { formattingOptions: { insertSpaces: true, tabSize: 2, eol: "\n" } },
+  );
   const updated = applyEdits(source, edits);
 
   if (updated !== source) writeAtomic(path, updated);
@@ -152,15 +181,65 @@ function applySkillPlan(plan) {
   }
 }
 
+function skillDescription(directory) {
+  const source = readFileSync(join(directory, "SKILL.md"), "utf8");
+  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+  return frontmatter.match(/^description:\s*(.+)$/m)?.[1].trim() ?? "";
+}
+
+/** The skills shipped inside this package, with the hash used to detect local edits. */
+export function bundledSkills() {
+  const sourceRoot = join(bundleRoot, "skills");
+  return readdirSync(sourceRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .map((name) => ({
+      name,
+      description: skillDescription(join(sourceRoot, name)),
+      hash: hashDirectory(join(sourceRoot, name)),
+    }));
+}
+
+/**
+ * Compares the bundled skills against what is on disk so `list` can report each
+ * skill as missing, current, or locally modified, alongside the recorded hosts.
+ */
+export function installationStatus({ home = homedir(), environment = process.env } = {}) {
+  const paths = resolvePaths(home, environment);
+  const state = readState(paths.state);
+
+  return {
+    bundleVersion: packageVersion,
+    installedVersion: state.packageVersion,
+    skillsDirectory: paths.skills,
+    statePath: paths.state,
+    hosts: state.hosts,
+    skills: bundledSkills().map((skill) => {
+      const destination = join(paths.skills, skill.name);
+      const currentHash = existsSync(destination) ? hashDirectory(destination) : undefined;
+      return {
+        ...skill,
+        status: !currentHash ? "missing" : currentHash === skill.hash ? "current" : "modified",
+      };
+    }),
+  };
+}
+
 export function installOrUpdate({ host, force = false, home = homedir(), environment = process.env }) {
-  if (host !== "opencode" && host !== "generic") {
-    throw new Error("The installer supports opencode and generic. Codex, Claude, and Cursor use their native marketplaces.");
+  if (host !== "cursor" && host !== "opencode" && host !== "generic") {
+    throw new Error("The file installer supports cursor, opencode, and generic clients.");
   }
 
   const paths = resolvePaths(home, environment);
   const state = readState(paths.state);
   const plan = skillPlan(paths.skills, state, force);
-  const configPath = host === "opencode" ? configureOpenCode(paths.openCodeDirectory) : undefined;
+  const configPath =
+    host === "opencode"
+      ? configureOpenCode(paths.openCodeDirectory)
+      : host === "cursor"
+        ? configureCursor(paths.cursorDirectory)
+        : undefined;
 
   applySkillPlan(plan);
 

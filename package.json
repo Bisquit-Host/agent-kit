@@ -1,5 +1,5 @@
 {
-  "name": "@bisquit/agent-kit",
+  "name": "@bisquit-host/agent-kit",
   "version": "0.1.0",
   "description": "Portable MCP and Agent Skills package for operating Bisquit game servers.",
   "type": "module",
@@ -32,6 +32,8 @@
     "version:set": "node scripts/set-version.mjs"
   },
   "dependencies": {
-    "jsonc-parser": "^3.3.1"
+    "@clack/prompts": "^1.7.0",
+    "jsonc-parser": "^3.3.1",
+    "picocolors": "^1.1.1"
   }
 }

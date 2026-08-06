@@ -14,23 +14,47 @@ The bundle contains the remote MCP connection plus skills for general game-serve
 
 ## Authentication
 
-Create a Bisquit API key with access to the servers and actions the agent should use. Do not commit it.
-
-Codex, Cursor, OpenCode, generic clients, and the diagnostic command use:
-
-```sh
-export BISQUIT_API_KEY="your-api-key"
-```
-
-Claude Code asks for the API key during plugin setup and stores it as sensitive configuration.
+The MCP connection uses OAuth implemented by the Server Agent extension on `mgr.bisquit.host`. Your agent opens the normal panel sign-in and a Server Agent consent screen, then stores its own short-lived access token and rotating refresh token. Tokens are valid only for this MCP resource. No panel API key needs to be copied into agent configuration, and `my.bisquit.host` is not part of this flow.
 
 The MCP endpoint is fixed and cannot be overridden:
 
 ```text
-https://bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp
+https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp
 ```
 
 ## Install and update
+
+### Interactive installer
+
+Run the package without arguments and choose your client:
+
+```sh
+npx --yes @bisquit-host/agent-kit@latest
+```
+
+The picker preselects the clients it detects on this machine and accepts more than one at a time. It shows a summary before writing anything, so the run can still be cancelled. After installation it offers to start the client's OAuth flow when the client supports that from its CLI.
+
+### CLI reference
+
+```text
+bisquit-agent-kit install [clients...]   Install the MCP connection and skills (alias: add)
+bisquit-agent-kit update [clients...]    Update an existing installation (alias: upgrade)
+bisquit-agent-kit list                   Show bundled skills and what is installed (alias: ls)
+bisquit-agent-kit doctor                 Check the MCP OAuth discovery chain
+```
+
+Clients are `codex`, `claude`, `cursor`, `opencode`, and `generic`. Pass several at once, or `--all`.
+
+```text
+-a, --agent <client>   Add a client, repeatable
+    --all              Every supported client
+    --auth             Start the client OAuth flow after installing
+    --force            Replace locally modified skill files
+-y, --yes              Skip confirmation prompts
+    --json             Machine-readable output for list
+```
+
+For scripted installation, use the client-specific commands below.
 
 ### Codex
 
@@ -39,6 +63,13 @@ Add the GitHub marketplace and install the plugin:
 ```sh
 codex plugin marketplace add Bisquit-Host/agent-kit
 codex plugin add agent-kit@bisquit
+codex mcp login bisquit
+```
+
+Or use the Agent Kit CLI:
+
+```sh
+npx --yes @bisquit-host/agent-kit@latest install codex --auth
 ```
 
 Update the marketplace snapshot and reinstall the current plugin version:
@@ -57,6 +88,14 @@ claude plugin marketplace add Bisquit-Host/agent-kit
 claude plugin install agent-kit@bisquit
 ```
 
+Or use the Agent Kit CLI:
+
+```sh
+npx --yes @bisquit-host/agent-kit@latest install claude --auth
+```
+
+Start Claude Code, run `/mcp`, select `bisquit`, and authenticate when prompted. The interactive Agent Kit installer can launch Claude Code for this step.
+
 Update and reload without restarting Claude Code:
 
 ```sh
@@ -67,22 +106,43 @@ Then run `/reload-plugins` in the active Claude Code session. Marketplace auto-u
 
 ### Cursor
 
-Import `https://github.com/Bisquit-Host/agent-kit` as a team marketplace, or install `agent-kit` from the public Cursor Marketplace after it is submitted. The marketplace manifest is at `.cursor-plugin/marketplace.json`.
+Install the global MCP configuration and shared skills:
 
-Publish updates by bumping the plugin version, pushing the release, and refreshing the repository from Cursor's marketplace controls.
+```sh
+npx --yes @bisquit-host/agent-kit@latest install cursor --auth
+```
+
+The installer safely merges `bisquit` into `~/.cursor/mcp.json` and preserves other MCP servers and JSONC comments.
+
+Alternatively, import `https://github.com/Bisquit-Host/agent-kit` as a team marketplace, or install `agent-kit` from the public Cursor Marketplace after it is submitted. The marketplace manifest is at `.cursor-plugin/marketplace.json`.
+
+Without `--auth`, authenticate later from Cursor's MCP settings or run:
+
+```sh
+cursor-agent mcp login bisquit
+```
 
 ### OpenCode
 
 The npm installer safely merges the fixed MCP connection into the global OpenCode JSON or JSONC configuration and installs the shared skills:
 
 ```sh
-npx --yes @bisquit/agent-kit@latest install opencode
+npx --yes @bisquit-host/agent-kit@latest install opencode
+opencode mcp auth bisquit
 ```
+
+The equivalent one-command scripted installation is:
+
+```sh
+npx --yes @bisquit-host/agent-kit@latest install opencode --auth
+```
+
+OpenCode will start its OAuth sign-in flow when the Bisquit MCP server is first connected or used.
 
 Update with:
 
 ```sh
-npx --yes @bisquit/agent-kit@latest update opencode
+npx --yes @bisquit-host/agent-kit@latest update opencode
 ```
 
 The installer preserves unrelated configuration and JSONC comments. It refuses to overwrite locally modified skill files unless `--force` is explicitly passed.
@@ -92,21 +152,28 @@ The installer preserves unrelated configuration and JSONC comments. It refuses t
 Install or update the skills under `~/.agents/skills`:
 
 ```sh
-npx --yes @bisquit/agent-kit@latest install generic
-npx --yes @bisquit/agent-kit@latest update generic
+npx --yes @bisquit-host/agent-kit@latest install generic
+npx --yes @bisquit-host/agent-kit@latest update generic
 ```
 
-Configure the client separately with the fixed Streamable HTTP endpoint and an `Authorization: Bearer <api-key>` header.
+Configure the client separately with the fixed Streamable HTTP endpoint. The client must support MCP OAuth authorization code flow with PKCE and dynamic client registration.
 
 ## Diagnostics
 
-Test authentication and MCP initialization without printing the API key:
+Check the unauthenticated challenge, protected-resource metadata, authorization-server discovery, dynamic registration advertisement, and PKCE support:
 
 ```sh
-BISQUIT_API_KEY="your-api-key" npx --yes @bisquit/agent-kit@latest doctor
+npx --yes @bisquit-host/agent-kit@latest doctor
 ```
 
-The installer records managed skill hashes in `~/.local/share/bisquit-agent-kit/state.json`. This lets updates distinguish an installed version from local user changes.
+Show the bundled skills and whether each one is current, locally modified, or not installed:
+
+```sh
+npx --yes @bisquit-host/agent-kit@latest list
+npx --yes @bisquit-host/agent-kit@latest list --json
+```
+
+The installer records managed skill hashes in `~/.local/share/bisquit-agent-kit/state.json`. This lets updates distinguish an installed version from local user changes. Codex and Claude Code are tracked by their own plugin marketplaces instead, so `list` does not report them.
 
 ## Local development
 
@@ -137,6 +204,6 @@ npm run version:set -- 0.2.0
 npm run check
 ```
 
-Commit that change, tag it as `v0.2.0`, push the tag, and publish `@bisquit/agent-kit` to npm. Native marketplaces update from the Git repository; OpenCode and generic clients receive the same release through npm.
+Commit that change, tag it as `v0.2.0`, push the tag, and publish `@bisquit-host/agent-kit` to npm. Native marketplaces update from the Git repository; OpenCode and generic clients receive the same release through npm.
 
 The package is currently `UNLICENSED`. Choose a release license before public distribution if source reuse should be permitted.
