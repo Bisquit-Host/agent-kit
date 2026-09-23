@@ -2,15 +2,31 @@
 
 One distributable package for operating Bisquit game servers from Codex, Claude Code, Cursor, OpenCode, and generic Agent Skills clients.
 
+The plugin is an [Agent Plugins 1.0](https://agent-plugins.org/specification) package: `plugin.json` and `mcp.json` at the plugin root, skills under `skills/`. Codex, Cursor, GitHub Copilot, VS Code, Kiro, and ChatGPT read it directly. Claude Code still reads only `.claude-plugin/plugin.json`, and Cursor's marketplace lists `.cursor-plugin/plugin.json`, so those two stay as thin shims with the same endpoint.
+
 ```text
-.agents/plugins/marketplace.json   Codex marketplace
-.claude-plugin/marketplace.json   Claude Code marketplace
-.cursor-plugin/marketplace.json   Cursor marketplace
-plugins/agent-kit/                Shared plugin bundle
-scripts/                          Installer, updater, validation, and release tools
+.agents/plugins/marketplace.json     Codex marketplace
+.claude-plugin/marketplace.json      Claude Code marketplace
+.cursor-plugin/marketplace.json      Cursor marketplace
+plugins/agent-kit/plugin.json        Agent Plugins manifest (Codex UI under extensions.com.openai)
+plugins/agent-kit/mcp.json           Agent Plugins MCP connection
+plugins/agent-kit/skills/            Agent Skills
+plugins/agent-kit/.claude-plugin/    Claude Code manifest
+plugins/agent-kit/.cursor-plugin/    Cursor manifest, with adapters/cursor/mcp.json
+scripts/                             Installer, updater, validation, and release tools
 ```
 
-The bundle contains the remote MCP connection plus skills for general game-server operation and schedule automation. `list_servers` is lightweight discovery; `get_server` returns the complete server snapshot with live resources and power state when available.
+The bundle contains the remote MCP connection plus skills for general game-server operation, schedule automation, and file uploads. `list_servers` is lightweight discovery; `get_server` returns the complete server snapshot with live resources and power state when available.
+
+## Uploading files
+
+The `upload-files` skill ships `scripts/upload.mjs`, a dependency-free resumable uploader for Node 20 or newer. The agent gets a 15-minute signed URL from the MCP tool `get_file_upload_url` and runs:
+
+```sh
+node scripts/upload.mjs '<url>' plugin.jar world-folder
+```
+
+Uploads go straight to the server's node in chunks. If the URL expires or the connection drops, rerunning the same command with a fresh URL skips finished files and continues partial ones from the offset the node already committed.
 
 ## Authentication
 
@@ -197,7 +213,7 @@ npm pack --dry-run
 
 ## Release
 
-Set one version across npm and all three plugin manifests:
+Set one version across npm and every plugin manifest:
 
 ```sh
 npm run version:set -- 0.2.0

@@ -13,7 +13,7 @@ if (!version || !semver.test(version)) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const files = [
   "package.json",
-  "plugins/agent-kit/.codex-plugin/plugin.json",
+  "plugins/agent-kit/plugin.json",
   "plugins/agent-kit/.claude-plugin/plugin.json",
   "plugins/agent-kit/.cursor-plugin/plugin.json",
 ];

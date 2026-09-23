@@ -22,8 +22,11 @@ function requireValue(condition, message) {
 
 const packageJson = readJson("package.json");
 const expectedVersion = packageJson?.version;
+const pluginSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const mcpSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+// The Agent Plugins manifest first; the others are shims for clients that do not read it yet.
 const manifestPaths = [
-  `${bundle}/.codex-plugin/plugin.json`,
+  `${bundle}/plugin.json`,
   `${bundle}/.claude-plugin/plugin.json`,
   `${bundle}/.cursor-plugin/plugin.json`,
 ];
@@ -35,24 +38,25 @@ for (const [path, manifest] of manifests) {
   requireValue(manifest.version === expectedVersion, `${path}: version must be ${expectedVersion}`);
 }
 
-const codexManifest = manifests[0][1];
+const pluginManifest = manifests[0][1];
 const claudeManifest = manifests[1][1];
+const pluginMcp = readJson(`${bundle}/mcp.json`);
 const cursorMcp = readJson(`${bundle}/adapters/cursor/mcp.json`);
 const openCode = readJson(`${bundle}/adapters/opencode/opencode.json`);
 
-requireValue(codexManifest?.mcpServers?.bisquit?.url === endpoint, "Codex MCP endpoint is out of sync");
+requireValue(pluginManifest?.$schema === pluginSchema, `plugin.json: $schema must be ${pluginSchema}`);
 requireValue(
-  codexManifest?.mcpServers?.bisquit?.auth === "oauth",
-  "Codex MCP auth must use OAuth",
+  /^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/.test(pluginManifest?.name ?? "") &&
+    !/--|\.\./.test(pluginManifest?.name ?? ""),
+  "plugin.json: name must follow the Agent Plugins naming rules",
 );
 requireValue(
-  codexManifest?.mcpServers?.bisquit?.oauth_resource === undefined,
-  "Codex MCP OAuth must rely on protected-resource discovery",
+  pluginManifest?.extensions?.["com.openai"]?.interface?.displayName !== undefined,
+  "plugin.json: Codex interface belongs under extensions.com.openai",
 );
-requireValue(
-  codexManifest?.mcpServers?.bisquit?.scopes?.includes("mcp"),
-  "Codex MCP OAuth must request the mcp scope",
-);
+requireValue(pluginMcp?.$schema === mcpSchema, `mcp.json: $schema must be ${mcpSchema}`);
+requireValue(pluginMcp?.mcpServers?.bisquit?.type === "streamable-http", "mcp.json: bisquit must use streamable-http");
+requireValue(pluginMcp?.mcpServers?.bisquit?.url === endpoint, "Agent Plugins MCP endpoint is out of sync");
 requireValue(claudeManifest?.mcpServers?.bisquit?.url === endpoint, "Claude MCP endpoint is out of sync");
 requireValue(
   claudeManifest?.userConfig === undefined && claudeManifest?.mcpServers?.bisquit?.headers === undefined,
@@ -64,7 +68,7 @@ requireValue(openCode?.mcp?.bisquit?.enabled === true, "OpenCode MCP server must
 requireValue(openCode?.mcp?.bisquit?.oauth?.scope === "mcp", "OpenCode MCP auth must request the mcp scope");
 
 for (const [name, server] of [
-  ["Codex", codexManifest?.mcpServers?.bisquit],
+  ["Agent Plugins", pluginMcp?.mcpServers?.bisquit],
   ["Claude", claudeManifest?.mcpServers?.bisquit],
   ["Cursor", cursorMcp?.mcpServers?.bisquit],
   ["OpenCode", openCode?.mcp?.bisquit],

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Upload Files"
+  short_description: "Resumable uploads to a game server"
+  default_prompt: "Upload these local files to my server."

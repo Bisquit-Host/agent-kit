@@ -14,3 +14,4 @@ The Bisquit MCP server is the source of truth. If its tools are unavailable, say
 - Prefer the narrowest read that answers the question over dumping large files or broad histories.
 - After a mutation, verify the property that changed with a focused read.
 - For schedules, defer to the `manage-server-schedules` skill.
+- For uploading local files or folders, defer to the `upload-files` skill.
