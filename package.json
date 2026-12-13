@@ -1,6 +1,6 @@
 {
   "name": "@bisquit-host/agent-kit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Portable MCP and Agent Skills package for operating Bisquit game servers.",
   "type": "module",
   "license": "MIT",
@@ -13,7 +13,8 @@
     "bisquit-agent-kit": "./scripts/cli.mjs"
   },
   "files": [
-    "plugins/agent-kit",
+    ".agents/plugins/marketplace.json",
+    "plugins",
     "scripts/cli.mjs",
     "scripts/doctor.mjs",
     "scripts/lib"

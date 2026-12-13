@@ -8,7 +8,7 @@
       "name": "agent-kit",
       "source": {
         "source": "local",
-        "path": "./plugins/agent-kit"
+        "path": "./plugins"
       },
       "policy": {
         "installation": "AVAILABLE",

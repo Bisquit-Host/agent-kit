@@ -1,0 +1,36 @@
+{
+  "name": "agent-kit",
+  "version": "0.2.1",
+  "description": "Operate Bisquit game servers through MCP with reusable server workflows.",
+  "author": {
+    "name": "Bisquit"
+  },
+  "homepage": "https://github.com/Bisquit-Host/agent-kit#readme",
+  "repository": "https://github.com/Bisquit-Host/agent-kit",
+  "license": "MIT",
+  "keywords": [
+    "game-server",
+    "minecraft",
+    "hosting",
+    "mcp",
+    "automation"
+  ],
+  "skills": "./agent-kit/skills/",
+  "mcpServers": "./agent-kit/mcp.json",
+  "interface": {
+    "displayName": "Bisquit Agent Kit",
+    "shortDescription": "Operate game servers through MCP",
+    "longDescription": "Inspect, configure, troubleshoot, and automate Bisquit-hosted game servers with a remote MCP connection and reusable Agent Skills.",
+    "developerName": "Bisquit",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Inspect my servers and summarize anything that needs attention.",
+      "Diagnose why this game server is failing to start.",
+      "Upload this folder to my server's plugins directory."
+    ]
+  }
+}

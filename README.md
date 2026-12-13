@@ -2,13 +2,14 @@
 
 One distributable package for operating Bisquit game servers from Codex, Claude Code, Cursor, OpenCode, and generic Agent Skills clients.
 
-The plugin is an [Agent Plugins 1.0](https://agent-plugins.org/specification) package: `plugin.json` and `mcp.json` at the plugin root, skills under `skills/`. Codex, Cursor, GitHub Copilot, VS Code, Kiro, and ChatGPT read it directly. Claude Code still reads only `.claude-plugin/plugin.json`, and Cursor's marketplace lists `.cursor-plugin/plugin.json`, so those two stay as thin shims with the same endpoint.
+The [Agent Plugins 1.0](https://agent-plugins.org/specification) package lives in `plugins/agent-kit/`. The Codex, Claude Code and Cursor marketplaces use client-specific manifests. All clients share the same skills and Bisquit MCP endpoint.
 
 ```text
 .agents/plugins/marketplace.json     Codex marketplace
 .claude-plugin/marketplace.json      Claude Code marketplace
 .cursor-plugin/marketplace.json      Cursor marketplace
-plugins/agent-kit/plugin.json        Agent Plugins manifest (Codex UI under extensions.com.openai)
+plugins/.codex-plugin/plugin.json    Codex manifest referencing the shared MCP file and skills
+plugins/agent-kit/plugin.json        Agent Plugins manifest (OpenAI UI under extensions.com.openai)
 plugins/agent-kit/mcp.json           Agent Plugins MCP connection
 plugins/agent-kit/skills/            Agent Skills
 plugins/agent-kit/.claude-plugin/    Claude Code manifest
@@ -95,7 +96,7 @@ codex plugin marketplace upgrade bisquit
 codex plugin add agent-kit@bisquit
 ```
 
-Start a new Codex session after installing or updating so its skills and MCP tools are loaded.
+Start a new Codex session after installing or updating. If version 0.2.0 only showed part of the tool list, upgrading to 0.2.1 or later restores the full catalog. The plugin keeps the `bisquit` connection name and uses the same OAuth login.
 
 ### Claude Code
 
@@ -193,6 +194,8 @@ The installer records managed skill hashes in `~/.local/share/bisquit-agent-kit/
 
 ## Local development
 
+Keep the Codex marketplace pointed at `./plugins`. Codex 0.177.4 applies a [64,000-byte budget](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/core/src/mcp_tool_exposure.rs#L215-L237) to tools from portable Agent Plugins. A root `plugin.json` takes precedence over the [Codex compatibility manifest](https://developers.openai.com/plugins/build/plugins). The separate root lets Codex load the shared `agent-kit/mcp.json` and `agent-kit/skills/` through its native manifest.
+
 Install the repository as a local marketplace:
 
 ```sh
@@ -216,11 +219,11 @@ npm pack --dry-run
 Set one version across npm and every plugin manifest:
 
 ```sh
-npm run version:set -- 0.2.0
+npm run version:set -- 0.2.1
 npm run check
 ```
 
-Commit that change, tag it as `v0.2.0`, push the tag, and publish `@bisquit-host/agent-kit` to npm. Native marketplaces update from the Git repository; OpenCode and generic clients receive the same release through npm.
+Commit that change, tag it as `v0.2.1`, push the tag, and publish `@bisquit-host/agent-kit` to npm. Native marketplaces update from the Git repository. OpenCode and generic clients receive the same release through npm.
 
 ## License
 

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bundle = "plugins/agent-kit";
@@ -24,22 +25,19 @@ const packageJson = readJson("package.json");
 const expectedVersion = packageJson?.version;
 const pluginSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const mcpSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
-// The Agent Plugins manifest first; the others are shims for clients that do not read it yet.
-const manifestPaths = [
-  `${bundle}/plugin.json`,
-  `${bundle}/.claude-plugin/plugin.json`,
-  `${bundle}/.cursor-plugin/plugin.json`,
-];
-const manifests = manifestPaths.map((path) => [path, readJson(path)]);
 
-for (const [path, manifest] of manifests) {
-  if (!manifest) continue;
+function readManifest(path) {
+  const manifest = readJson(path);
+  if (!manifest) return undefined;
   requireValue(manifest.name === "agent-kit", `${path}: name must be agent-kit`);
   requireValue(manifest.version === expectedVersion, `${path}: version must be ${expectedVersion}`);
+  return manifest;
 }
 
-const pluginManifest = manifests[0][1];
-const claudeManifest = manifests[1][1];
+const pluginManifest = readManifest(`${bundle}/plugin.json`);
+const claudeManifest = readManifest(`${bundle}/.claude-plugin/plugin.json`);
+const codexManifest = readManifest("plugins/.codex-plugin/plugin.json");
+readManifest(`${bundle}/.cursor-plugin/plugin.json`);
 const pluginMcp = readJson(`${bundle}/mcp.json`);
 const cursorMcp = readJson(`${bundle}/adapters/cursor/mcp.json`);
 const openCode = readJson(`${bundle}/adapters/opencode/opencode.json`);
@@ -82,9 +80,18 @@ const claudeMarketplace = readJson(".claude-plugin/marketplace.json");
 const cursorMarketplace = readJson(".cursor-plugin/marketplace.json");
 
 requireValue(codexMarketplace?.name === "bisquit", "Codex marketplace name must be bisquit");
+// A portable manifest at the Codex root takes precedence and reinstates the Agent Plugins byte limit.
 requireValue(
-  codexMarketplace?.plugins?.[0]?.source?.path === "./plugins/agent-kit",
-  "Codex marketplace must point to ./plugins/agent-kit",
+  codexMarketplace?.plugins?.[0]?.source?.path === "./plugins" && !existsSync(join(root, "plugins/plugin.json")),
+  "Codex must load plugins/.codex-plugin/plugin.json from its own marketplace root",
+);
+requireValue(
+  codexManifest?.skills === "./agent-kit/skills/" && codexManifest?.mcpServers === "./agent-kit/mcp.json",
+  "Codex must share the portable skills and MCP configuration",
+);
+requireValue(
+  isDeepStrictEqual(codexManifest?.interface, pluginManifest?.extensions?.["com.openai"]?.interface),
+  "Codex interface is out of sync with the portable manifest",
 );
 requireValue(claudeMarketplace?.name === "bisquit", "Claude marketplace name must be bisquit");
 requireValue(
