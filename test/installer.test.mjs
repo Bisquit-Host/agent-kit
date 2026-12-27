@@ -31,7 +31,7 @@ test("OpenCode installation preserves JSONC and is idempotent", (context) => {
   assert.match(config, /"oauth": \{/);
   assert.match(config, /"scope": "mcp"/);
   assert.doesNotMatch(config, /BISQUIT_.+KEY|Authorization/);
-  assert.deepEqual(first.updatedSkills, ["manage-server-schedules", "operate-game-servers", "upload-files"]);
+  assert.deepEqual(first.updatedSkills, ["manage-server-schedules", "operate-game-servers", "spark-analysis", "upload-files"]);
   assert.deepEqual(second.updatedSkills, []);
   assert.equal(existsSync(join(home, ".agents", "skills", "operate-game-servers", "SKILL.md")), true);
 });

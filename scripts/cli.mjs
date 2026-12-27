@@ -97,6 +97,7 @@ function parseArguments(argv) {
 
 function statusTag(status) {
   if (status === "current") return pc.green("current");
+  if (status === "outdated") return pc.yellow("update available");
   if (status === "modified") return pc.yellow("locally modified");
   return pc.dim("not installed");
 }

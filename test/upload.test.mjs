@@ -12,7 +12,7 @@ async function fakeNode(context) {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
     const key = `${url.searchParams.get("directory")}|${url.searchParams.get("file")}`;
-    if (!node.validTokens.has(url.searchParams.get("token"))) {
+    if (!node.validTokens.has(url.searchParams.get("token").split(".").at(-1))) {
       response.writeHead(401).end();
       return;
     }
@@ -44,7 +44,10 @@ async function fakeNode(context) {
   });
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
   context.after(() => server.close());
-  node.url = (token) => `http://127.0.0.1:${server.address().port}/upload/file?token=${token}&directory=%2Fplugins`;
+  node.url = (token, serverId = "alpha") => {
+    const payload = Buffer.from(JSON.stringify({ server_uuid: serverId })).toString("base64url");
+    return `http://127.0.0.1:${server.address().port}/upload/file?token=header.${payload}.${token}&directory=%2Fplugins`;
+  };
   return node;
 }
 
@@ -99,6 +102,9 @@ test("an expired URL stops the run, and a rerun resumes without resending bytes"
   assert.equal(node.partial.get("/plugins|b.jar").length, 1000);
 
   node.validTokens.add("two");
+  // A second server on the same node has its own destination.
+  const other = await uploadAll(node.url("two", "beta"), [paths[0]], { statePath });
+  assert.deepEqual(other.uploaded, [{ path: "a.jar", bytes: 1500 }]);
   const receivedBefore = node.received;
   const result = await uploadAll(node.url("two"), paths, { chunkBytes: 1000, statePath });
 
@@ -106,6 +112,8 @@ test("an expired URL stops the run, and a rerun resumes without resending bytes"
   assert.deepEqual(result.uploaded, [{ path: "b.jar", bytes: 3000 }]);
   assert.equal(node.received - receivedBefore, 2000);
   assert.equal(node.finished.get("/plugins|b.jar").length, 3000);
+  const repeat = await uploadAll(node.url("two"), [paths[0]], { statePath });
+  assert.deepEqual(repeat.uploaded, [{ path: "a.jar", bytes: 1500 }]);
 });
 
 test("a stale offset is corrected from the server's 409", async (context) => {

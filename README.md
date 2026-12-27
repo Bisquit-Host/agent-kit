@@ -17,7 +17,7 @@ plugins/agent-kit/.cursor-plugin/    Cursor manifest, with adapters/cursor/mcp.j
 scripts/                             Installer, updater, validation, and release tools
 ```
 
-The bundle contains the remote MCP connection plus skills for general game-server operation, schedule automation, and file uploads. `list_servers` is lightweight discovery; `get_server` returns the complete server snapshot with live resources and power state when available.
+The bundle includes the remote MCP connection and four skills for server operations, schedules, file uploads and Minecraft performance analysis. The `spark-analysis` skill covers capturing a profile and interpreting spark links or server files with `analyze_spark_profile`.
 
 ## Uploading files
 
@@ -43,7 +43,7 @@ https://mgr.bisquit.host/api/client/extensions/dev.yolki.serveragent/mcp
 
 ### Interactive installer
 
-Run the package without arguments and choose your client:
+With Node 20.12 or newer, run the package without arguments and choose your client.
 
 ```sh
 npx --yes @bisquit-host/agent-kit@latest
@@ -183,7 +183,7 @@ Check the unauthenticated challenge, protected-resource metadata, authorization-
 npx --yes @bisquit-host/agent-kit@latest doctor
 ```
 
-Show the bundled skills and whether each one is current, locally modified, or not installed:
+Show which bundled skills are current, outdated, locally modified or missing.
 
 ```sh
 npx --yes @bisquit-host/agent-kit@latest list
@@ -211,6 +211,7 @@ Validate the repository:
 ```sh
 npm install
 npm run check
+npm test
 npm pack --dry-run
 ```
 
@@ -219,11 +220,12 @@ npm pack --dry-run
 Set one version across npm and every plugin manifest:
 
 ```sh
-npm run version:set -- 0.2.1
+npm run version:set -- 0.3.0
 npm run check
+npm test
 ```
 
-Commit that change, tag it as `v0.2.1`, push the tag, and publish `@bisquit-host/agent-kit` to npm. Native marketplaces update from the Git repository. OpenCode and generic clients receive the same release through npm.
+Commit that change, tag it as `v0.3.0`, push the tag, and publish `@bisquit-host/agent-kit` to npm. Native marketplaces update from the Git repository. OpenCode and generic clients receive the same release through npm.
 
 ## License
 

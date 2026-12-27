@@ -1,0 +1,4 @@
+interface:
+  display_name: "Minecraft spark analysis"
+  short_description: "Diagnose Minecraft lag and memory pressure"
+  default_prompt: "Analyze this spark report and explain what is slowing down my server."

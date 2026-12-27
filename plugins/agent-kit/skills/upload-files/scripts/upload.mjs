@@ -54,8 +54,7 @@ async function walk(directory, base, files) {
 }
 
 /**
- * Remembers finished files across runs, keyed by node, directory and file
- * identity, because a fresh URL carries a new token but the same destination.
+ * Remembers finished files until an interrupted batch succeeds.
  */
 export function openState(path) {
   let entries = {};
@@ -78,12 +77,25 @@ export function openState(path) {
       entries[key] = Date.now();
       save();
     },
+    forget: (keys) => {
+      for (const key of keys) delete entries[key];
+      save();
+    },
   };
 }
 
 export function fileKey(uploadUrl, file) {
   const url = new URL(uploadUrl);
-  const identity = [url.host, url.pathname, url.searchParams.get("directory") ?? "/", file.remote, file.size, file.mtimeMs];
+  // The node authenticates the JWT. Use its server UUID only to partition local progress.
+  const token = url.searchParams.get("token");
+  let server;
+  try {
+    server = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).server_uuid;
+  } catch {
+    // Opaque tokens can only share progress with the same signed URL.
+  }
+  const identity = [url.origin, url.pathname, server || token, url.searchParams.get("directory") ?? "/",
+    file.local, file.remote, file.size, file.mtimeMs];
   return createHash("sha256").update(identity.join("\0")).digest("hex");
 }
 
@@ -92,8 +104,8 @@ function targetUrl(uploadUrl, remote) {
 }
 
 function offsetOf(response) {
-  const value = Number(response.headers.get("upload-offset"));
-  return Number.isFinite(value) ? value : null;
+  const value = response.headers.get("upload-offset");
+  return value && Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
 }
 
 function backoff(response, attempt) {
@@ -142,7 +154,8 @@ export async function uploadFile(uploadUrl, file, { chunkBytes = DEFAULT_CHUNK_B
   let offset = await committedOffset(url);
   if (offset > file.size) {
     // A partial from a different, larger file; start over.
-    await send(url, { method: "DELETE" });
+    const reset = await send(url, { method: "DELETE" });
+    if (!reset.ok) throw await failure(reset, "Resetting the partial upload");
     offset = 0;
   }
 
@@ -153,7 +166,12 @@ export async function uploadFile(uploadUrl, file, { chunkBytes = DEFAULT_CHUNK_B
       const end = Math.min(offset + chunkBytes, file.size);
       const last = end >= file.size;
       const chunk = Buffer.alloc(end - offset);
-      if (chunk.length > 0) await handle.read(chunk, 0, chunk.length, offset);
+      let read = 0;
+      while (read < chunk.length) {
+        const { bytesRead } = await handle.read(chunk, read, chunk.length - read, offset + read);
+        if (!bytesRead) throw new Error(`${file.remote}: file shortened during upload.`);
+        read += bytesRead;
+      }
 
       const response = await send(url, {
         method: "PATCH",
@@ -176,6 +194,7 @@ export async function uploadFile(uploadUrl, file, { chunkBytes = DEFAULT_CHUNK_B
 
       conflicts = 0;
       offset = offsetOf(response) ?? end;
+      if (offset !== end) throw new Error(`${file.remote}: unexpected upload offset ${offset}, expected ${end}.`);
       onProgress?.(file, offset);
       if (last) return;
     }
@@ -190,9 +209,10 @@ export async function uploadAll(uploadUrl, paths, { chunkBytes, statePath, onPro
   const state = openState(statePath ?? join(tmpdir(), "bisquit-agent-kit", "uploads.json"));
   const uploaded = [];
   const skipped = [];
+  const keys = files.map((file) => fileKey(uploadUrl, file));
 
   for (const [index, file] of files.entries()) {
-    const key = fileKey(uploadUrl, file);
+    const key = keys[index];
     if (state.has(key)) {
       skipped.push(file.remote);
       continue;
@@ -206,6 +226,7 @@ export async function uploadAll(uploadUrl, paths, { chunkBytes, statePath, onPro
     state.add(key);
     uploaded.push({ path: file.remote, bytes: file.size });
   }
+  if (keys.length) state.forget(keys);
   return { uploaded, skipped };
 }
 

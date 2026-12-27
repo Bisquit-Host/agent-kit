@@ -22,10 +22,10 @@ Use this when the operator wants a file or folder from this machine on their ser
    - `ok: true`: `uploaded` lists sent files and `skipped` files that already finished in an earlier run.
    - exit code 3 and `expired: true`: get a fresh URL with `get_file_upload_url` and rerun the exact same command. Finished files are skipped and partial files resume from the server's committed offset.
    - any other failure: report `error` and the `remaining` files.
-5. Verify with `list_files` on the destination. Restart the server when the upload changes plugins, mods or the server jar.
+5. Verify with `list_files` on the destination. If a changed plugin, mod or server jar requires a restart, coordinate downtime with the operator.
 
 ## Notes
 
 - Uploads go straight to the server's node, so large files do not pass through the panel.
-- Uploading over an existing file replaces it. Check the destination first when the operator may want to keep the old file, and delete outdated plugin or mod jars rather than leaving two versions.
+- Uploading over an existing file replaces it. Check for conflicts first. Only remove an old jar after verifying its replacement and confirming removal is in scope.
 - The operator's panel permissions still apply; a rejected upload usually means the account cannot create files on that server.

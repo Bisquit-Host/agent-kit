@@ -203,7 +203,7 @@ export function bundledSkills() {
 
 /**
  * Compares the bundled skills against what is on disk so `list` can report each
- * skill as missing, current, or locally modified, alongside the recorded hosts.
+ * skill as missing, current, outdated, or locally modified.
  */
 export function installationStatus({ home = homedir(), environment = process.env } = {}) {
   const paths = resolvePaths(home, environment);
@@ -218,10 +218,11 @@ export function installationStatus({ home = homedir(), environment = process.env
     skills: bundledSkills().map((skill) => {
       const destination = join(paths.skills, skill.name);
       const currentHash = existsSync(destination) ? hashDirectory(destination) : undefined;
-      return {
-        ...skill,
-        status: !currentHash ? "missing" : currentHash === skill.hash ? "current" : "modified",
-      };
+      let status = "modified";
+      if (!currentHash) status = "missing";
+      else if (currentHash === skill.hash) status = "current";
+      else if (currentHash === state.skills[skill.name]?.hash) status = "outdated";
+      return { ...skill, status };
     }),
   };
 }
